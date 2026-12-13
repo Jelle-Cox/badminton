@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102a2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Badminton Mixer">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Badminton Mixer</title>
+<style>
+:root{color-scheme:light;--bg:#f3f6f4;--card:#fff;--ink:#172624;--muted:#667572;--line:#dce5e1;--green:#176b52;--green2:#e6f3ed;--red:#a33c36}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:680px;margin:0 auto}.top{padding:22px 2px 14px}.eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--green);font-weight:800}.top h1{margin:5px 0;font-size:30px}.top p{margin:0;color:var(--muted);line-height:1.4}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #17372b08}
+h2{font-size:18px;margin:0 0 12px}.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}.row input{flex:1}
+input{width:100%;border:1px solid var(--line);border-radius:12px;padding:13px;font-size:16px;background:#fff;color:var(--ink)}
+button{border:0;border-radius:12px;padding:12px 15px;font-size:15px;font-weight:700;background:var(--green);color:white;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}.secondary{background:var(--green2);color:var(--green)}.quiet{background:#f1f3f2;color:#43514e}.danger{background:#f9eae8;color:var(--red)}
+.player-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.player{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:12px;padding:9px 10px}.player span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.remove{padding:5px 9px;border-radius:9px;background:#f4f5f4;color:#596561;font-size:13px}
+.note{font-size:13px;color:var(--muted);line-height:1.45}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}
+.round-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.pill{font-size:12px;font-weight:800;color:var(--green);background:var(--green2);padding:6px 9px;border-radius:99px}
+.court{border:1px solid var(--line);border-radius:14px;padding:13px;margin:9px 0}.court h3{margin:0 0 10px;font-size:14px;color:var(--muted)}
+.teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center}.team{font-weight:750;line-height:1.7}.vs{font-size:12px;color:var(--muted);font-weight:800}
+.keeper{margin-top:10px;padding:12px;border-radius:12px;background:#fff6e6}.keeper small{display:block;color:#85601c;font-weight:800;margin-bottom:3px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{background:#f7f9f8;border-radius:12px;padding:10px}.stat b{display:block;font-size:18px}.stat span{font-size:12px;color:var(--muted)}
+.history-item{padding:10px 0;border-top:1px solid var(--line);font-size:14px}.history-item:first-child{border-top:0}
+.hidden{display:none!important}.footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
+@media(min-width:560px){.player-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<div class="eyebrow">Personal court companion</div>
+<h1>Badminton Mixer</h1>
+<p>Fair rotations for partners, opponents and scorekeeping.</p>
+</header>
+
+<section class="card">
+<h2>Players <span id="count" class="pill">0 / 10</span></h2>
+<div class="row"><input id="nameInput" maxlength="24" placeholder="Enter a player's name" autocomplete="off"><button id="addBtn">Add</button></div>
+<div id="players" class="player-list"></div>
+<p class="note" id="playerHint">Add 4–10 players to get started. Names and session history stay in this browser on this device.</p>
+</section>
+
+<section class="card">
+<div class="round-head"><h2 style="margin:0">Match rotation</h2><span id="roundCount" class="pill">Round 0</span></div>
+<div id="roundContent"><p class="note">Your first round will appear here after you add at least four players.</p></div>
+<div class="actions" style="margin-top:14px">
+<button id="generateBtn" disabled>Generate next round</button>
+<button id="undoBtn" class="secondary" disabled>Undo round</button>
+</div>
+</section>
+
+<section class="card">
+<h2>Session balance</h2>
+<div id="stats" class="stats"><p class="note">Stats will appear after the first round.</p></div>
+<p class="note" style="margin-bottom:0">The generator tries to balance games played, teammate pairings, opponent pairings and scorekeeping over time. Some player counts cannot make every pairing perfectly equal, so it chooses the fairest available next round.</p>
+</section>
+
+<section class="card">
+<div class="round-head"><h2 style="margin:0">Session history</h2><button id="resetBtn" class="danger" style="padding:8px 11px;font-size:13px">Reset session</button></div>
+<div id="history"><p class="note">No rounds yet.</p></div>
+</section>
+<div class="footer">Works offline after the app has been installed and cached.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const STORE='badminton-mixer-v1';
+let state=load();
+function fresh(){return {players:[],rounds:[]}}
+function load(){try{return JSON.parse(localStorage.getItem(STORE))||fresh()}catch{return fresh()}}
+function save(){localStorage.setItem(STORE,JSON.stringify(state));render()}
+function pairKey(a,b){return [a,b].sort((x,y)=>x-y).join('-')}
+function counts(){
+ const n=state.players.length, games=Array(n).fill(0), keep=Array(n).fill(0);
+ const partners={}, opponents={};
+ for(const r of state.rounds){
+  for(const p of r.playing)games[p]++;
+  if(r.keeper!==null)keep[r.keeper]++;
+  for(const court of r.courts){
+   if(court.type==='doubles'){
+    const [a,b]=court.teams;
+    const k=pairKey(a[0],a[1]);partners[k]=(partners[k]||0)+1;
+    for(const x of a)for(const y of b){const q=pairKey(x,y);opponents[q]=(opponents[q]||0)+1}
+   }else{
+    const q=pairKey(court.players[0],court.players[1]);opponents[q]=(opponents[q]||0)+1;
+   }
+  }
+ }
+ return {games,keep,partners,opponents};
+}
+function variance(arr){if(!arr.length)return 0;const m=arr.reduce((a,b)=>a+b,0)/arr.length;return arr.reduce((s,x)=>s+(x-m)**2,0)/arr.length}
+function range(arr){return arr.length?Math.max(...arr)-Math.min(...arr):0}
+function makeCandidate(){
+ const n=state.players.length, ids=Array.from({length:n},(_,i)=>i);
+ for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+ let keeper=null, rest=ids;
+ if([5,7,9].includes(n)){keeper=ids[ids.length-1];rest=ids.slice(0,-1)}
+ const courts=[];
+ if(n===4||n===5){courts.push({type:'doubles',teams:[rest.slice(0,2),rest.slice(2,4)]})}
+ if(n===6||n===7){courts.push({type:'doubles',teams:[rest.slice(0,2),rest.slice(2,4)]});courts.push({type:'singles',players:rest.slice(4,6)})}
+ if(n===8){courts.push({type:'doubles',teams:[rest.slice(0,2),rest.slice(2,4)]});courts.push({type:'doubles',teams:[rest.slice(4,6),rest.slice(6,8)]})}
+ if(n===9){courts.push({type:'doubles',teams:[rest.slice(0,2),rest.slice(2,4)]});courts.push({type:'doubles',teams:[rest.slice(4,6),rest.slice(6,8)]})}
+ if(n===10){courts.push({type:'doubles',teams:[rest.slice(0,2),rest.slice(2,4)]});courts.push({type:'doubles',teams:[rest.slice(4,6),rest.slice(6,8)]});courts.push({type:'singles',players:rest.slice(8,10)})}
+ return {keeper,courts,playing:rest};
+}
+function candidateScore(c,base){
+ const n=state.players.length, gc=base.games.slice(), kc=base.keep.slice();
+ const pc={...base.partners},oc={...base.opponents};
+ for(const p of c.playing)gc[p]++;
+ if(c.keeper!==null)kc[c.keeper]++;
+ for(const court of c.courts){
+  if(court.type==='doubles'){
+   const [a,b]=court.teams,k=pairKey(a[0],a[1]);pc[k]=(pc[k]||0)+1;
+   for(const x of a)for(const y of b){const q=pairKey(x,y);oc[q]=(oc[q]||0)+1}
+  }else{const q=pairKey(court.players[0],court.players[1]);oc[q]=(oc[q]||0)+1}
+ }
+ // Pair fairness is assessed across all possible player pairs; unseen pairings count as zero.
+ const allPairs=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)allPairs.push(pairKey(i,j));
+ const pvals=allPairs.map(k=>pc[k]||0),ovals=allPairs.map(k=>oc[k]||0);
+ const played=gc.filter((_,i)=>state.players[i]);
+ let score=0;
+ score+=variance(gc)*13+range(gc)*8;
+ score+=variance(pvals)*8+range(pvals)*5;
+ score+=variance(ovals)*7+range(ovals)*4;
+ if([5,7,9].includes(n))score+=variance(kc)*12+range(kc)*8;
+ // Tiny random tie-breaker avoids predictable patterns.
+ return score+Math.random()*0.03;
+}
+function generate(){
+ if(state.players.length<4||state.players.length>10)return;
+ const base=counts();let best=null,bestScore=Infinity;
+ for(let i=0;i<1800;i++){const c=makeCandidate(),s=candidateScore(c,base);if(s<bestScore){best=c;bestScore=s}}
+ best.number=state.rounds.length+1;
+ state.rounds.push(best);save();
+}
+function render(){
+ const n=state.players.length;
+ $('count').textContent=`${n} / 10`;
+ $('players').innerHTML=state.players.map((p,i)=>`<div class="player"><span>${esc(p)}</span><button class="remove" data-remove="${i}" aria-label="Remove ${esc(p)}">×</button></div>`).join('');
+ $('playerHint').textContent=n<4?'Add at least 4 players.':n===10?'Maximum of 10 players reached.':'You can add up to 10 players.';
+ $('addBtn').disabled=n>=10;
+ $('nameInput').disabled=n>=10;
+ $('generateBtn').disabled=n<4||n>10;
+ $('roundCount').textContent=`Round ${state.rounds.length}`;
+ $('undoBtn').disabled=!state.rounds.length;
+ renderRound();renderStats();renderHistory();
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function person(i){return esc(state.players[i]??'—')}
+function renderRound(){
+ const r=state.rounds[state.rounds.length-1];
+ if(!r){$('roundContent').innerHTML='<p class="note">Your first round will appear here after you add at least four players.</p>';return}
+ let out='';
+ r.courts.forEach((c,i)=>{
+  out+=`<div class="court"><h3>Court ${i+1} · ${c.type==='doubles'?'Doubles':'Singles'}</h3>`;
+  if(c.type==='doubles'){out+=`<div class="teams"><div class="team">${person(c.teams[0][0])}<br>${person(c.teams[0][1])}</div><div class="vs">VS</div><div class="team">${person(c.teams[1][0])}<br>${person(c.teams[1][1])}</div></div>`}
+  else{out+=`<div class="teams"><div class="team">${person(c.players[0])}</div><div class="vs">VS</div><div class="team">${person(c.players[1])}</div></div>`}
+  out+='</div>';
+ });
+ if(r.keeper!==null)out+=`<div class="keeper"><small>POINTS KEEPER</small><b>${person(r.keeper)}</b></div>`;
+ $('roundContent').innerHTML=out;
+}
+function renderStats(){
+ if(!state.rounds.length){$('stats').innerHTML='<p class="note">Stats will appear after the first round.</p>';return}
+ const c=counts(),n=state.players.length;
+ $('stats').innerHTML=state.players.map((p,i)=>`<div class="stat"><b>${c.games[i]} games</b><span>${esc(p)} · ${c.keep[i]} scorekeeping turns</span></div>`).join('');
+}
+function renderHistory(){
+ if(!state.rounds.length){$('history').innerHTML='<p class="note">No rounds yet.</p>';return}
+ $('history').innerHTML=state.rounds.slice().reverse().map(r=>{
+  const bits=r.courts.map(c=>c.type==='doubles'?`${c.teams.map(t=>t.map(person).join(' & ')).join(' vs ')}`:`${c.players.map(person).join(' vs ')}`).join(' · ');
+  return `<div class="history-item"><b>Round ${r.number}</b><br>${bits}${r.keeper!==null?`<br><span class="note">Points: ${person(r.keeper)}</span>`:''}</div>`
+ }).join('');
+}
+function addPlayer(){
+ const v=$('nameInput').value.trim();if(!v||state.players.length>=10)return;
+ if(state.players.some(p=>p.toLocaleLowerCase()===v.toLocaleLowerCase())){alert('That name is already in the player list.');return}
+ if(state.rounds.length){if(!confirm('Adding a player changes the group. Start a new session and clear the current rounds?'))return;state.rounds=[]}
+ state.players.push(v);$('nameInput').value='';save();
+}
+$('addBtn').addEventListener('click',addPlayer);
+$('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')addPlayer()});
+$('players').addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;const i=+b.dataset.remove;if(state.rounds.length&&!confirm('Removing a player will clear the current session. Continue?'))return;if(state.rounds.length)state.rounds=[];state.players.splice(i,1);save()});
+$('generateBtn').addEventListener('click',generate);
+$('undoBtn').addEventListener('click',()=>{state.rounds.pop();save()});
+$('resetBtn').addEventListener('click',()=>{if(confirm('Clear all rounds and statistics? Your player names will be kept.')){state.rounds=[];save()}});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script>
+</body></html>

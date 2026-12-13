@@ -1,0 +1,9 @@
+{
+  "name": "Badminton Mixer",
+  "short_name": "Badminton",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f4",
+  "theme_color": "#102a2a",
+  "icons": []
+}
